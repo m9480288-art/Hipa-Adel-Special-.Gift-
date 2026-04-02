@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chat</title>
+
+<style>
+:root{
+  --bg:#5a0f2e;
+  --header:#6e1738;
+  --from:#7a1b40;
+  --to:#a8325a;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Tahoma, system-ui, sans-serif;
+  background:var(--bg);
+  color:#fff;
+  overflow:hidden;
+}
+
+/* خلفية ايموجي */
+.bg{
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+}
+.bg span{
+  position:absolute;
+  font-size:22px;
+  opacity:0.15;
+  transform:rotate(0deg);
+}
+
+/* Intro */
+.intro{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10}
+.circle{width:260px;height:260px;border-radius:50%;background:#ff9ec3;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:pop .5s ease}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.introBtns{display:flex;flex-direction:column;gap:8px}
+.btn{width:240px;padding:14px;border:none;border-radius:14px;font-weight:bold}
+.pink{background:#ff9ec3}
+.gray{background:#7a7a7a}
+.fadeIn{animation:fade .4s ease}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* Header */
+.header{position:fixed;top:0;left:0;right:0;background:var(--header);padding:10px;display:flex;align-items:center;z-index:5}
+.avatar{width:42px;height:42px;border-radius:50%;background:#bbb;margin-left:10px}
+.name{font-weight:bold}
+.status{font-size:12px;color:#b6ffb6}
+
+/* Chat */
+.chat{
+  position:absolute;
+  top:64px;
+  bottom:120px;
+  left:0;
+  right:0;
+  overflow-y:auto;
+  padding:12px;
+  padding-bottom:140px;
+  scroll-behavior:smooth;
+  z-index:2;
+}
+
+.row{display:flex;margin:10px 0}
+.msg{max-width:78%;padding:12px 14px;border-radius:16px;line-height:1.6;white-space:pre-wrap}
+.from{background:var(--from);margin-left:auto;border-bottom-right-radius:4px}
+.to{background:var(--to);margin-right:auto;border-bottom-left-radius:4px}
+
+/* Controls */
+.controls{position:fixed;bottom:0;left:0;right:0;background:var(--header);padding:10px;z-index:5}
+.controls .btn{width:100%;margin:6px 0}
+
+a{color:#ffd1e6;text-decoration:underline}
+</style>
+</head>
+
+<body>
+
+<!-- الخلفية -->
+<div class="bg" id="bg"></div>
+
+<div class="intro" id="intro">
+  <div class="circle" id="circleText">هل انتي هبه؟ 🌸</div>
+  <div class="introBtns" id="introBtns">
+    <button class="btn pink" onclick="startYes()">نعم</button>
+    <button class="btn gray" onclick="startNo()">لا أنا لست هبه</button>
+  </div>
+</div>
+
+<div id="chatUI" style="display:none">
+  <div class="header">
+    <div class="avatar"></div>
+    <div>
+      <div class="name">محمد</div>
+      <div class="status" id="status">متصل الآن 🟢</div>
+    </div>
+  </div>
+
+  <div class="chat" id="chat"></div>
+  <div class="controls" id="controls"></div>
+</div>
+
+<script>
+/* ===== خلفية ايموجي ===== */
+const bg=document.getElementById('bg');
+const emojis=["🌸","🫀","💜","🩷","💮"];
+
+for(let i=0;i<50;i++){
+  const s=document.createElement('span');
+  s.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+  s.style.top=Math.random()*100+'%';
+  s.style.left=Math.random()*100+'%';
+  s.style.transform=`rotate(${Math.random()*360}deg)`;
+  bg.appendChild(s);
+}
+
+/* ===== النظام ===== */
+const chat=document.getElementById('chat');
+const controls=document.getElementById('controls');
+const statusEl=document.getElementById('status');
+
+function scrollDown(){
+  setTimeout(()=>chat.scrollTop=chat.scrollHeight,50)
+}
+
+/* typing حرف حرف */
+function typeMessage(html,type='from',cb){
+  const row=document.createElement('div');
+  row.className='row';
+
+  const msg=document.createElement('div');
+  msg.className='msg '+type;
+
+  row.appendChild(msg);
+  chat.appendChild(row);
+
+  scrollDown();
+
+  const temp=document.createElement('div');
+  temp.innerHTML=html;
+  const text=temp.textContent || temp.innerText;
+
+  let i=0;
+  const speed=10;
+
+  const interval=setInterval(()=>{
+    msg.textContent=text.slice(0,i);
+    i++;
+    scrollDown();
+
+    if(i>text.length){
+      clearInterval(interval);
+      if(html.includes('<a')){
+        msg.innerHTML=html;
+      }
+      if(cb) cb();
+    }
+  },speed);
+}
+
+function setButtons(html){controls.innerHTML=html}
+
+/* intro */
+function startYes(){
+  document.getElementById('circleText').textContent='عندج هدية داخل المحادثة 🎁';
+  setTimeout(()=>{
+    const box=document.getElementById('introBtns');
+    box.innerHTML=`
+      <div class="circle fadeIn">هل تريدين الدخول؟ 🤔</div>
+      <button class="btn pink" onclick="goChat()">نعم</button>
+      <button class="btn gray" onclick="startNo()">لا</button>`
+  },2000)
+}
+
+function startNo(){
+  document.getElementById('circleText').textContent='اسف هذا ليس لك 😅';
+  document.getElementById('introBtns').style.display='none'
+}
+
+function goChat(){
+  document.getElementById('intro').style.display='none';
+  document.getElementById('chatUI').style.display='block';
+  step1();
+}
+
+/* ===== المحادثة ===== */
+
+function step1(){
+  typeMessage(`هبهه 💜🫰💜💜
+ادري ماراح تردين، بس راح أحصل على شرف المحاولة 🙈
+وإذا شفتي رسالتي فهذا شي عظيم عندي ✨
+وأريدك تعرفين أن احنا الفانز وخصوصاً أنا، أعشق شي اسمه هبه 💗
+واسوي المستحيل علمودج 🌸
+انتي الفنانة الراقية، الأنيقة، المحبوبة، المتواضعة 🤍`,'from',()=>{
+    setButtons(`
+      <button class="btn pink" onclick="step2('هلا محمد 😊 كلامك وصلني وفرحت بيه كلش 💗')">هلا محمد 😊 كلامك وصلني وفرحت بيه كلش 💗</button>
+      <button class="btn pink" onclick="step2('هلا محمد 😊 كلامك جميل ووصلني بكل حب 💗')">هلا محمد 😊 كلامك جميل ووصلني بكل حب 💗</button>`)
+  })
+}
+
+function step2(txt){
+  typeMessage(txt,'to',()=>{
+    typeMessage('😳✨ ما توقعت تردين… شكراً لأنج قرأتي كلامي','from',()=>{
+      setButtons(`
+        <button class="btn pink" onclick="step3('أكيد أقرأ رسائلكم وتصاميمكم همين 🌸 وبالخصوص إنت 😊💗')">أكيد أقرأ رسائلكم وتصاميمكم همين 🌸 وبالخصوص إنت 😊💗</button>
+        <button class="btn pink" onclick="step3('طبعاً أتابع وأهتم بكل الرسائل على قد ما أگدر 🙈 وبالخصوص رسالتك وصلتني 💗')">طبعاً أتابع وأهتم بكل الرسائل على قد ما أگدر 🙈 وبالخصوص رسالتك وصلتني 💗</button>`)
+    })
+  })
+}
+
+function step3(txt){
+  typeMessage(txt,'to',()=>{
+    typeMessage('هذا شرف كبير إلي والله 🌸','from',()=>{
+      setButtons(`
+        <button class="btn pink" onclick="step4('الشرف إلي أنا همين 💗 كلامك لطيف ويخلي الواحد يبتسم 😊')">الشرف إلي أنا همين 💗 كلامك لطيف ويخلي الواحد يبتسم 😊</button>
+        <button class="btn pink" onclick="step4('تسلم 😊 وجود ناس مثلكم يخلي الواحد يفتخر بكل شي يسويه 🤍')">تسلم 😊 وجود ناس مثلكم يخلي الواحد يفتخر بكل شي يسويه 🤍</button>`)
+    })
+  })
+}
+
+function step4(txt){
+  typeMessage(txt,'to',()=>{
+    typeMessage('كلامج فرّحني هواي 😭✨','from',()=>{
+      setButtons(`
+        <button class="btn pink" onclick="step5('يسعدني أفرحك 😊 هذا أقل شي أقدمه لفانزاتي 💗')">يسعدني أفرحك 😊 هذا أقل شي أقدمه لفانزاتي 💗</button>
+        <button class="btn pink" onclick="step5('الله يديم هالفرح 😊 وجودكم هو سبب سعادتي 🤍')">الله يديم هالفرح 😊 وجودكم هو سبب سعادتي 🤍</button>`)
+    })
+  })
+}
+
+function step5(txt){
+  typeMessage(txt,'to',()=>{
+    typeMessage('بصراحة أني فان لج من فترة طويلة 🌸','from',()=>{
+      setButtons(`
+        <button class="btn pink" onclick="step6('وأقدّر هذا الشي جداً 🙈💗')">وأقدّر هذا الشي جداً 🙈💗</button>
+        <button class="btn pink" onclick="step6('هذا الشي يعنيلي هواي 😊 شكراً على دعمك المستمر 🤍')">هذا الشي يعنيلي هواي 😊 شكراً على دعمك المستمر 🤍</button>`)
+    })
+  })
+}
+
+function step6(txt){
+  typeMessage(txt,'to',()=>{
+    typeMessage(`هبه انتي اختي واعز يشهد الله ومراح أطول بس حبيت اقولج شي عليج انتي الفنانة الراقيه الانيقه المحبوبه المتواضعه اللطيفة واني ممتن الچ كلش ووجودج بحياتي كفانز الچ شئ كلش جبير بالنسبه الي راح اسوي كلشي علمودج سويتلج سيره ذاتية وحطيت رابطها بالبايو 🌸 وسويت قروب لفانزاتج وجوائز واتمنى تدخلين ويانه 🫀😘 وسويتج هاي الهدية من صنعي وتعبت كلش بيها وببرمجتها وتعبت كلش بس التعب يهون ولو بيدي اشلع قلبي وانطيه الج وهم قلبي مو بمقامج وأريدك تتشكريلي من كيان صديقتج وربي يحفضها ويخليها يارب لان د تتعب وياي كلش علمود نفرحچ 🫀🌸🫰<br><br>
+<a href="https://youtube.com/shorts/zObwkfu2hVI?si=PxKUvGPZzq50OJyE" target="_blank">🎬 اضغطي هنا لمشاهدة الفيديو</a>`,'from',()=>{
+      setButtons(`<button class="btn pink" onclick="finalStep()">💗💗💗</button>`)
+    })
+  })
+}
+
+function finalStep(){
+  typeMessage('💗💗💗','to',()=>{
+    setButtons(`
+      <button class="btn pink" onclick="end('لا عادي يا غالي اخوي انته')">لا عادي يا غالي اخوي انته</button>
+      <button class="btn pink" onclick="end('راح اقولك شنو ذوقي بالخاص مال انستا')">راح اقولك شنو ذوقي بالخاص مال انستا</button>`)
+  })
+}
+
+function end(txt){
+  typeMessage(txt,'to',()=>{
+    typeMessage('هذا كله أنا برمجه وتعبت بكل شغله موجوده واتمنى تقدرين 💻🔥','from',()=>{
+      controls.innerHTML='';
+    })
+  })
+}
+</script>
+
+</body>
+</html>
